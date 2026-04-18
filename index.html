@@ -6,135 +6,240 @@
     <title>Cosmic Clicker</title>
     <style>
         body {
+            background-color: #0f0f25;
+            color: #e0e0ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            color: #a0a0ff;
+        }
+        #game-area {
+            background-color: #1a1a3a;
+            border: 3px solid #4a4a8a;
+            box-shadow: 0 0 15px rgba(74, 74, 138, 0.7);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            width: 90%;
+            max-width: 600px;
+            min-height: 200px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            background-color: #1a0028;
-            color: #fff;
-            text-align: center;
+            user-select: none;
         }
-        #game-container {
-            background-color: #2b004b;
-            padding: 30px;
-            border-radius: 15px;
-            box-shadow: 0 0 20px rgba(0, 150, 255, 0.5);
-            max-width: 800px;
-            width: 90%;
-        }
-        h1 {
-            color: #ffdd00;
-            margin-bottom: 20px;
-        }
-        #score-board {
-            display: flex;
-            justify-content: space-around;
-            margin-bottom: 30px;
-            padding: 10px;
-            background-color: #110020;
-            border-radius: 10px;
-        }
-        .stat {
-            font-size: 1.2em;
-            color: #c0c0ff;
-        }
-        #click-button {
-            background: radial-gradient(circle at center, #ff6600, #cc3300);
-            color: white;
-            border: none;
-            padding: 25px 50px;
-            font-size: 2em;
-            border-radius: 50%;
+        #click-target {
             cursor: pointer;
-            box-shadow: 0 10px 20px rgba(255, 102, 0, 0.5);
-            transition: transform 0.1s, box-shadow 0.1s;
-            margin-bottom: 20px;
-            outline: none;
+            background-color: #ffcc00;
+            border: 4px solid #ffa500;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            transition: transform 0.1s, background-color 0.2s;
+            box-shadow: 0 0 15px #ffcc00;
+            height: 150px;
+            width: 150px;
+            user-select: none;
+            /* Initial positioning for effect */
+            transform: scale(1);
         }
-        #click-button:active {
+        #click-target:active {
             transform: scale(0.95);
-            box-shadow: 0 5px 10px rgba(255, 102, 0, 0.8);
+            background-color: #e6b800;
+            box-shadow: 0 0 5px #ffa500;
+        }
+        #stats {
+            margin-top: 10px;
+            font-size: 1.3em;
+            padding: 10px;
+            background-color: #111122;
+            border-radius: 8px;
+            width: 100%;
         }
         #message {
-            margin-top: 20px;
-            font-size: 1.1em;
-            color: #00ff00;
+            color: #ff6666;
+            min-height: 20px;
+            margin-top: 10px;
+            font-weight: bold;
         }
     </style>
 </head>
 <body>
-
-    <div id="game-container">
-        <h1>✨ Cosmic Clicker ✨</h1>
-        
-        <div id="score-board">
-            <div class="stat">Score: <span id="score">0</span></div>
-            <div class="stat">Energy: <span id="energy">100</span></div>
+    <h1>🌌 Cosmic Clicker 🌠</h1>
+    <p>Click the planet to earn Stellar Dust! Upgrade your click power below.</p>
+    
+    <div id="game-area">
+        <div id="click-target">✨</div>
+        <div id="stats">
+            Stellar Dust: <span id="dust-count">0</span><br>
+            Click Power: <span id="power-count">1</span>
         </div>
-        
-        <button id="click-button">
-            Click the Nebula!
-        </button>
-        
-        <div id="message">Click to harvest cosmic energy!</div>
+        <div id="message"></div>
+    </div>
+
+    <div id="shop">
+        <h3>🚀 Upgrades Shop</h3>
+        <button onclick="buyUpgrade('power')">Boost Click Power (Cost: <span id="power-cost">10</span>)</button>
+        <button onclick="buyUpgrade('auto')">Auto-Miner (Cost: <span id="auto-cost">50</span>)</button>
     </div>
 
     <script>
-        const clickButton = document.getElementById('click-button');
-        const scoreDisplay = document.getElementById('score');
-        const energyDisplay = document.getElementById('energy');
-        const messageDisplay = document.getElementById('message');
+        // --- Game Variables ---
+        let dust = 0;
+        let clickPower = 1;
+        let autoMinePower = 0;
+        let autoMineInterval = null;
+        
+        const ELEMENTS = {
+            dustCount: document.getElementById('dust-count'),
+            powerCount: document.getElementById('power-count'),
+            clickTarget: document.getElementById('click-target'),
+            message: document.getElementById('message'),
+            shop: document.getElementById('shop'),
+            powerCostButton: document.querySelector('#shop button:first-child span'),
+            autoCostButton: document.querySelector('#shop button:last-child span')
+        };
 
-        let score = 0;
-        let energy = 100;
-        const ENERGY_DECAY_RATE = 0.1; // Energy loss per second
+        // Upgrade Definitions
+        const UPGRADES = {
+            power: { cost: 10, effect: 1, label: "Click Power" },
+            auto: { cost: 50, effect: 0.5, label: "Auto-Miner" }
+        };
+
+        // --- Core Functions ---
 
         function updateDisplay() {
-            scoreDisplay.textContent = Math.floor(score).toString();
-            energyDisplay.textContent = Math.floor(energy).toString();
-
-            if (energy <= 0) {
-                messageDisplay.textContent = "You ran out of cosmic energy! Game Over.";
-                clickButton.disabled = true;
-                clickButton.textContent = "Game Over";
-            } else {
-                messageDisplay.textContent = "Keep clicking to grow your galactic empire!";
-                clickButton.disabled = false;
-                clickButton.textContent = "Click the Nebula!";
-            }
-        }
-
-        function clickNebula() {
-            if (energy <= 0) return;
-
-            const gain = Math.floor(Math.random() * 5) + 1; // Gain 1 to 5 energy
-            score += gain;
-            energy = Math.min(100, energy + 5); // Small energy regen on click
-            updateDisplay();
+            ELEMENTS.dustCount.textContent = dust.toFixed(0);
+            ELEMENTS.powerCount.textContent = clickPower.toFixed(0);
             
-            // Visual feedback
-            clickButton.style.transform = 'scale(0.98)';
-            setTimeout(() => {
-                clickButton.style.transform = 'scale(1)';
-            }, 50);
+            // Update button texts
+            document.querySelector('#shop button:first-child').innerHTML = `Boost Click Power (Cost: ${UPGRADES.power.cost})`;
+            ELEMENTS.powerCostButton.textContent = UPGRADES.power.cost;
+
+            document.querySelector('#shop button:last-child').innerHTML = `Auto-Miner (Cost: ${UPGRADES.auto.cost})`;
+            ELEMENTS.autoCostButton.textContent = UPGRADES.auto.cost;
         }
 
-        // Event Listeners
-        clickButton.addEventListener('click', clickNebula);
+        function addDust(amount) {
+            dust += amount;
+            updateDisplay();
+            // Visual feedback
+            const message = document.createElement('div');
+            message.textContent = `+${amount.toFixed(0)} Dust!`;
+            message.style.position = 'absolute';
+            message.style.left = `${Math.random() * 50 + 25}%`;
+            message.style.top = '50%';
+            message.style.color = '#ffd700';
+            message.style.fontSize = '1.5em';
+            message.style.pointerEvents = 'none';
+            message.animate([
+                { transform: 'translateY(0)', opacity: 1 },
+                { transform: 'translateY(-100px)', opacity: 0 }
+            ], {
+                duration: 1000,
+                easing: 'ease-out'
+            });
+            document.getElementById('game-area').appendChild(message);
+            setTimeout(() => message.remove(), 1000);
+        }
 
-        // Game Loop (Energy Decay)
-        setInterval(() => {
-            if (energy > 0) {
-                energy -= ENERGY_DECAY_RATE;
+        // --- Event Handlers ---
+
+        function handleClick() {
+            addDust(clickPower);
+            ELEMENTS.message.textContent = `You gained ${clickPower.toFixed(0)} Dust!`;
+        }
+
+        function buyUpgrade(type) {
+            let upgrade = UPGRADES[type];
+            
+            if (dust >= upgrade.cost) {
+                dust -= upgrade.cost;
+                
+                if (type === 'power') {
+                    clickPower += upgrade.effect;
+                    // Increase cost exponentially for challenge
+                    upgrade.cost = Math.ceil(upgrade.cost * 1.5);
+                    ELEMENTS.message.textContent = `Click Power increased by ${upgrade.effect.toFixed(1)}!`;
+                } else if (type === 'auto') {
+                    autoMinePower += upgrade.effect;
+                    upgrade.cost = Math.ceil(upgrade.cost * 2); // Higher increase for auto
+                    ELEMENTS.message.textContent = `Auto-Miner activated! Gaining ${upgrade.effect.toFixed(1)} Dust/sec.`;
+                    startAutoMiner();
+                }
                 updateDisplay();
+            } else {
+                ELEMENTS.message.textContent = "Not enough Stellar Dust!";
             }
-        }, 100); // Update every 100ms
+        }
 
-        // Initial setup
-        updateDisplay();
+        function startAutoMiner() {
+            if (autoMineInterval) clearInterval(autoMineInterval);
+            // Auto-mine every 100ms (10 times per second)
+            autoMineInterval = setInterval(() => {
+                addDust(autoMinePower * 0.1); // Scale down the rate for better visible increment
+            }, 100);
+        }
+
+        // --- Initialization ---
+        
+        function initGame() {
+            // Reset state
+            dust = 0;
+            clickPower = 1;
+            autoMinePower = 0;
+            
+            if (autoMineInterval) clearInterval(autoMineInterval);
+            autoMineInterval = null;
+
+            // Clear any previous elements/styles
+            document.getElementById('game-area').innerHTML = `
+                <div id="click-target">✨</div>
+                <div id="stats">
+                    Stellar Dust: <span id="dust-count">0</span><br>
+                    Click Power: <span id="power-count">1</span>
+                </div>
+            `;
+            
+            // Re-select elements after clearing
+            const newElements = {
+                dustCount: document.getElementById('dust-count'),
+                powerCount: document.getElementById('power-count'),
+                clickTarget: document.getElementById('click-target'),
+                message: document.getElementById('message'),
+                shop: document.getElementById('shop')
+            };
+            ELEMENTS.dustCount = newElements.dustCount;
+            ELEMENTS.powerCount = newElements.powerCount;
+            ELEMENTS.clickTarget = newElements.clickTarget;
+            ELEMENTS.message = newElements.message;
+            ELEMENTS.shop = newElements.shop;
+
+            // Re-setup the initial shop button structure and update state
+            document.getElementById('shop').innerHTML = `
+                <h3>🚀 Upgrades Shop</h3>
+                <button onclick="buyUpgrade('power')">Boost Click Power (Cost: ${UPGRADES.power.cost})</button>
+                <button onclick="buyUpgrade('auto')">Auto-Miner (Cost: ${UPGRADES.auto.cost})</button>
+            `;
+            
+            // Attach event listener
+            ELEMENTS.clickTarget.addEventListener('click', handleClick);
+
+            updateDisplay();
+            ELEMENTS.message.textContent = "";
+        }
+
+        // Run initialization when the window loads
+        window.onload = initGame;
     </script>
 </body>
 </html>
